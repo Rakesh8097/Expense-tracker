@@ -1,18 +1,29 @@
+
 const express = require("express");
+require("dotenv").config();
+
 const cors = require("cors");
-const db = require("./config/db");
-const transactionRoutes = require("../backend/routes/transactionRoutes");
+
+const transactionRoutes = require("./routes/transactionRoutes");
+const authRoutes = require("./routes/authRoutes");
+
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-app.get("/",(req,res)=>{
+// Home route
+app.get("/", (req, res) => {
     return res.send("Expense Tracker API is running");
 });
 
+// API routes
 app.use("/api/transactions", transactionRoutes);
+app.use("/api/auth", authRoutes);
 
-app.listen(3000,()=>{
-    console.log("Server run on 3000 port");
+// Server
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
 });

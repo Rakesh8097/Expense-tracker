@@ -7,11 +7,12 @@ const {
     updateTransaction,
     deleteTransaction
 } = require("../controllers/transactionController");
+const verfyToken = require("../middleware/authMiddleware");
 
-router.get("/",getTransaction);
-router.post("/",addTransaction);
-router.put("/:id",updateTransaction);
-router.delete("/:id",deleteTransaction);
+router.get("/", verifyToken, getTransactions);
+router.post("/", verifyToken, addTransaction);
+router.put("/:id", verifyToken, updateTransaction);
+router.delete("/:id", verifyToken, deleteTransaction);
 
 module.exports = router;
 
