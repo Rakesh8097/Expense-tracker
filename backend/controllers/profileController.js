@@ -61,4 +61,36 @@ const uploadProfileImage = (req, res, next) => {
     }
 };
 
-module.exports = { uploadProfileImage };
+const getMyProfile = (req, res, next) => {
+    const user_id = req.user.user_id;
+
+    const sql = `
+        SELECT user_id, name, email, role, profile_image_url, created_at
+        FROM users
+        WHERE user_id = ?
+    `;
+
+    db.query(sql, [user_id], (err, results) => {
+        if (err) {
+            return next(err);
+        }
+
+        if (results.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile fetched successfully",
+            user: results[0]
+        });
+    });
+};
+
+module.exports = {
+    uploadProfileImage,
+    getMyProfile
+};
