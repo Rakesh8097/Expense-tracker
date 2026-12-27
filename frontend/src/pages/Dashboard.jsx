@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import API from "../api/axios";
 import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 function Dashboard() {
     const navigate = useNavigate();
@@ -223,6 +224,8 @@ function Dashboard() {
         <div style={{ padding: "30px" }}>
 
             <h1>Expense Tracker Dashboard</h1>
+
+            <Link to="/profile">My Profile</Link>
 
             {/* Summary Cards */}
             <div className="summary-container">
