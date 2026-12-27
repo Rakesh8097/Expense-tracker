@@ -9,6 +9,16 @@ function Dashboard() {
     const [transactions, setTransactions] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    // Search, Filter, Sort and Pagination states
+    const [search, setSearch] = useState("");
+    const [category, setCategory] = useState("");
+    const [type, setType] = useState("");
+    const [sort, setSort] = useState("transaction_date");
+    const [order, setOrder] = useState("DESC");
+    const [page, setPage] = useState(1);
+    const [limit] = useState(5);
+    const [hasMore, setHasMore] = useState(false);
+
     const initialFormData = {
         title: "",
         amount: "",
@@ -24,7 +34,7 @@ function Dashboard() {
     const [message, setMessage] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
-    // Fetch transactions
+    // Fetch transactions with search, filters, sorting and pagination
     const fetchTransactions = async () => {
         try {
             const token = localStorage.getItem("token");
@@ -32,10 +42,23 @@ function Dashboard() {
             const response = await API.get("/transactions", {
                 headers: {
                     Authorization: `Bearer ${token}`
+                },
+                params: {
+                    q: search,
+                    category,
+                    type,
+                    sort,
+                    order,
+                    page,
+                    limit
                 }
             });
 
-            setTransactions(response.data);
+            const fetchedTransactions = response.data.transactions;
+
+            setTransactions(fetchedTransactions);
+
+            setHasMore(fetchedTransactions.length === limit);
 
         } catch (error) {
             console.error("Error fetching transactions:", error);
@@ -50,9 +73,10 @@ function Dashboard() {
         }
     };
 
+    // Fetch when filters or page change
     useEffect(() => {
         fetchTransactions();
-    }, []);
+    }, [search, category, type, sort, order, page]);
 
     // Calculate summary
     const totalIncome = transactions
@@ -305,6 +329,62 @@ function Dashboard() {
 
             </form>
 
+            {/* Search and Filters */}
+            <h2>Search & Filter Transactions</h2>
+
+            <div className="filter-container">
+
+                <input
+                    type="text"
+                    placeholder="Search by title..."
+                    value={search}
+                    onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPage(1);
+                    }}
+                />
+
+                <input
+                    type="text"
+                    placeholder="Filter by category..."
+                    value={category}
+                    onChange={(e) => {
+                        setCategory(e.target.value);
+                        setPage(1);
+                    }}
+                />
+
+                <select
+                    value={type}
+                    onChange={(e) => {
+                        setType(e.target.value);
+                        setPage(1);
+                    }}
+                >
+                    <option value="">All Types</option>
+                    <option value="income">Income</option>
+                    <option value="expense">Expense</option>
+                </select>
+
+                <select
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value)}
+                >
+                    <option value="transaction_date">Date</option>
+                    <option value="amount">Amount</option>
+                    <option value="title">Title</option>
+                </select>
+
+                <select
+                    value={order}
+                    onChange={(e) => setOrder(e.target.value)}
+                >
+                    <option value="DESC">Descending</option>
+                    <option value="ASC">Ascending</option>
+                </select>
+
+            </div>
+
             {/* Transactions Table */}
             <h2>My Transactions</h2>
 
@@ -361,6 +441,29 @@ function Dashboard() {
 
                 </table>
             )}
+
+            {/* Pagination */}
+            <div style={{ marginTop: "20px" }}>
+
+                <button
+                    disabled={page === 1}
+                    onClick={() => setPage(page - 1)}
+                >
+                    Previous
+                </button>
+
+                <span style={{ margin: "0 15px" }}>
+                    Page {page}
+                </span>
+
+                <button
+                    disabled={!hasMore}
+                    onClick={() => setPage(page + 1)}
+                >
+                    Next
+                </button>
+
+            </div>
 
         </div>
     );

@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 
+// Token Verification
 const verifyToken = (req,res,next)=>{
     try{
         const authHeader = req.headers.authorization;
@@ -25,4 +26,21 @@ const verifyToken = (req,res,next)=>{
     }
 }
 
-module.exports = verifyToken;
+// Role-based authorization middleware
+const authorizeRoles = (...allowedRoles) => {
+    return (req, res, next) => {
+
+        if (!req.user || !allowedRoles.includes(req.user.role)) {
+            return res.status(403).json({
+                message: "Access forbidden. You don't have permission."
+            });
+        }
+
+        next();
+    };
+};
+
+module.exports = {
+    verifyToken,
+    authorizeRoles
+};

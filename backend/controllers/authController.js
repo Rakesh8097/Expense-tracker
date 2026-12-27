@@ -99,17 +99,25 @@ const loginUser = (req,res)=>{
                 });
             }
 
-            const token = jwt.sign({user_id : user.user_id},process.env.JWT_SECRET,{expiresIn : "1d"});
+            const token = jwt.sign(
+            {
+               user_id: user.user_id,
+               role: user.role
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: "1d" }
+            );
 
             return res.status(200).json({
-                message : "Login successful",
-                token : token,
-                user : {
-                    user_id : user.user_id,
-                    user_name : user.user_name,
-                    user_email : user.user_email
-                }
-            })
+              message: "Login successful",
+              token: token,
+              user: {
+                user_id: user.user_id,
+                name: user.name,
+                email: user.email,
+                role: user.role
+            }
+        });
         })
     }catch(err){
         return res.status(500).json({

@@ -6,6 +6,12 @@ const cors = require("cors");
 
 const transactionRoutes = require("./routes/transactionRoutes");
 const authRoutes = require("./routes/authRoutes");
+const adminRoutes = require("./routes/adminRoutes");
+
+const errorMiddleware = require("./middleware/errorMiddleware");
+const notFoundMiddleware = require("./middleware/notFoundMiddleware");
+
+const profileRoutes = require("./routes/profileRoutes");
 
 const app = express();
 
@@ -20,8 +26,16 @@ app.get("/", (req, res) => {
 // API routes
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/profile", profileRoutes);
 
-// Server
+// 404 handler
+app.use(notFoundMiddleware);
+
+// Global error handling (must be after routes)
+app.use(errorMiddleware);
+
+// Start server
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
