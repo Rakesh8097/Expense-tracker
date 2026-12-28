@@ -1,10 +1,14 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { Link, useNavigate } from "react-router-dom";
+import "./Profile.css";
 
 const API_URL = "https://expense-tracker-91r5.onrender.com";
 
 const Profile = () => {
+    const navigate = useNavigate();
+
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [uploading, setUploading] = useState(false);
@@ -26,17 +30,31 @@ const Profile = () => {
             );
 
             setUser(response.data.user);
+
         } catch (err) {
+            if (err.response?.status === 401) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                navigate("/login");
+                return;
+            }
+
             setError(
                 err.response?.data?.message ||
                 "Unable to fetch profile"
             );
+
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
+        if (!token) {
+            navigate("/login");
+            return;
+        }
+
         fetchProfile();
     }, []);
 
@@ -56,7 +74,9 @@ const Profile = () => {
         ];
 
         if (!allowedTypes.includes(file.type)) {
-            setError("Only JPG, PNG and WEBP images are allowed.");
+            setError(
+                "Only JPG, PNG and WEBP images are allowed."
+            );
             e.target.value = "";
             return;
         }
@@ -88,79 +108,164 @@ const Profile = () => {
                 profile_image_url: response.data.image_url
             }));
 
-            setMessage("Profile image updated successfully!");
+            setMessage(
+                "Profile image updated successfully!"
+            );
 
         } catch (err) {
             setError(
                 err.response?.data?.message ||
                 "Image upload failed"
             );
+
         } finally {
             setUploading(false);
             e.target.value = "";
         }
     };
 
+    // Loading
     if (loading) {
-        return <p>Loading profile...</p>;
+        return (
+            <div className="dash">
+                <div className="dash-loading">
+                    Loading your profile...
+                </div>
+            </div>
+        );
     }
 
+    // Error
     if (error && !user) {
-        return <p>{error}</p>;
+        return (
+            <div className="dash">
+                <div className="panel profile-width">
+                    <p className="bad">{error}</p>
+                    <Link to="/dashboard">
+                        Back to Dashboard
+                    </Link>
+                </div>
+            </div>
+        );
     }
 
     return (
-        <div>
-            <h2>My Profile</h2>
+        <div className="dash">
 
-            {user && (
+            {/* Header */}
+            <header className="dash-top">
                 <div>
+                    <h1>My Profile</h1>
+                    <p>Manage your personal account information.</p>
+                </div>
+
+                <nav>
+                    <Link to="/dashboard">
+                        ← Dashboard
+                    </Link>
+                </nav>
+            </header>
+
+            {/* Profile Card */}
+            <main className="profile-width">
+
+                <section className="panel profile-card">
+
+                    {/* Cover */}
+                    <div className="profile-cover" />
+
+                    {/* Profile Image */}
                     <img
-                        src={user.profile_image_url || "/default-avatar.png"}
-                        alt="Profile"
-                        width="130"
-                        height="130"
-                        style={{
-                            borderRadius: "50%",
-                            objectFit: "cover"
+                        className="avatar"
+                        src={
+                            user.profile_image_url ||
+                            "/default-avatar.png"
+                        }
+                        alt={`${user.name}'s profile`}
+                        onError={(e) => {
+                            e.currentTarget.src =
+                                "/default-avatar.png";
                         }}
                     />
 
-                    <h3>{user.name}</h3>
+                    {/* Name and Role */}
+                    <h2>{user.name}</h2>
 
-                    <p>Email: {user.email}</p>
+                    <p>
+                        {user.role === "admin"
+                            ? "Administrator Account"
+                            : "Personal Account"}
+                    </p>
 
-                    <p>Role: {user.role}</p>
+                    {/* Upload Image */}
+                    <label
+                        className={`upload ${
+                            uploading ? "busy" : ""
+                        }`}
+                    >
+                        {uploading
+                            ? "Uploading..."
+                            : "Change Profile Picture"}
 
-                    <br />
-
-                    <label htmlFor="profileImage">
-                        {uploading ? "Uploading..." : "Change Profile Image"}
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleImageUpload}
+                            disabled={uploading}
+                        />
                     </label>
 
-                    <br /><br />
+                    <small>
+                        JPG, PNG or WEBP · Maximum 2 MB
+                    </small>
 
-                    <input
-                        type="file"
-                        id="profileImage"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={handleImageUpload}
-                        disabled={uploading}
-                    />
-
+                    {/* Messages */}
                     {message && (
-                        <p style={{ color: "green" }}>
+                        <p className="ok" role="status">
                             {message}
                         </p>
                     )}
 
                     {error && (
-                        <p style={{ color: "red" }}>
+                        <p className="bad" role="alert">
                             {error}
                         </p>
                     )}
-                </div>
-            )}
+
+                    {/* Profile Details */}
+                    <dl>
+
+                        <div>
+                            <dt>Full Name</dt>
+                            <dd>{user.name}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Email Address</dt>
+                            <dd>{user.email}</dd>
+                        </div>
+
+                        <div>
+                            <dt>Account Role</dt>
+                            <dd>
+                                {user.role?.toUpperCase()}
+                            </dd>
+                        </div>
+
+                    </dl>
+
+                    {/* Footer */}
+                    <Link
+                        to="/dashboard"
+                        className="btn primary"
+                    >
+                        Return to Dashboard
+                    </Link>
+
+                </section>
+
+            </main>
+
         </div>
     );
 };

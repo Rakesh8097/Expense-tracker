@@ -1,0 +1,102 @@
+
+.dash > .profile-width {
+    max-width: 560px;
+    margin-inline: auto;
+}
+
+.profile-card {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+    overflow: hidden;
+}
+
+.profile-cover {
+    align-self: stretch;
+    height: 120px;
+    margin: -22px -22px 0;
+    background: var(--ink) repeating-linear-gradient(
+        transparent 0 23px,
+        #ffffff14 23px 24px
+    );
+    border-bottom: 6px double #e8b84a;
+}
+
+.avatar {
+    width: 130px;
+    height: 130px;
+    margin-top: -78px;
+    position: relative;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 5px solid var(--paper);
+    background: var(--bg);
+}
+
+.profile-card dl {
+    align-self: stretch;
+    margin: 0;
+}
+
+.profile-card dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.profile-card dt {
+    opacity: .7;
+}
+
+.profile-card dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.upload {
+    margin-top: 8px;
+    padding: 11px 20px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.upload input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.upload:focus-within {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.upload.busy {
+    opacity: .6;
+    cursor: wait;
+}
+
+.profile-card .ok {
+    color: var(--in);
+}
+
+.profile-card .bad {
+    color: var(--out);
+}
+
+@media (max-width: 600px) {
+    .profile-cover {
+        margin: -16px -16px 0;
+    }
+}

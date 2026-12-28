@@ -1,16 +1,17 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import API from "../api/axios";
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import "./Dashboard.css";
 
 function Dashboard() {
     const navigate = useNavigate();
 
+    // Transactions
     const [transactions, setTransactions] = useState([]);
     const [loading, setLoading] = useState(true);
 
-    // Search, Filter, Sort and Pagination states
+    // Search, Filter, Sort and Pagination
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");
     const [type, setType] = useState("");
@@ -20,6 +21,7 @@ function Dashboard() {
     const [limit] = useState(5);
     const [hasMore, setHasMore] = useState(false);
 
+    // Form
     const initialFormData = {
         title: "",
         amount: "",
@@ -32,11 +34,12 @@ function Dashboard() {
     const [formData, setFormData] = useState(initialFormData);
     const [editingId, setEditingId] = useState(null);
 
+    // Messages and submission
     const [message, setMessage] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
-    // Fetch transactions with search, filters, sorting and pagination
-    const fetchTransactions = async () => {
+    // Fetch transactions
+    const fetchTransactions = useCallback(async () => {
         try {
             const token = localStorage.getItem("token");
 
@@ -55,10 +58,10 @@ function Dashboard() {
                 }
             });
 
-            const fetchedTransactions = response.data.transactions;
+            const fetchedTransactions =
+                response.data.transactions || [];
 
             setTransactions(fetchedTransactions);
-
             setHasMore(fetchedTransactions.length === limit);
 
         } catch (error) {
@@ -72,12 +75,12 @@ function Dashboard() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [search, category, type, sort, order, page, limit, navigate]);
 
-    // Fetch when filters or page change
+    // Fetch whenever filters or page change
     useEffect(() => {
         fetchTransactions();
-    }, [search, category, type, sort, order, page]);
+    }, [fetchTransactions]);
 
     // Calculate summary
     const totalIncome = transactions
@@ -90,6 +93,12 @@ function Dashboard() {
 
     const balance = totalIncome - totalExpenses;
 
+    const totalFlow = totalIncome + totalExpenses;
+
+    const expensePercentage = totalFlow > 0
+        ? (totalExpenses / totalFlow) * 100
+        : 0;
+
     // Handle form inputs
     const handleChange = (e) => {
         setFormData({
@@ -98,7 +107,7 @@ function Dashboard() {
         });
     };
 
-    // Add or Update transaction
+    // Add or update transaction
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -133,7 +142,6 @@ function Dashboard() {
             }
 
             setFormData(initialFormData);
-
             await fetchTransactions();
 
         } catch (error) {
@@ -217,256 +225,406 @@ function Dashboard() {
     };
 
     if (loading) {
-        return <h2>Loading transactions...</h2>;
+        return (
+            <div className="dash">
+                <div className="dash-loading">
+                    Loading transactions...
+                </div>
+            </div>
+        );
     }
 
     return (
-        <div style={{ padding: "30px" }}>
+        <div className="dash">
 
-            <h1>Expense Tracker Dashboard</h1>
-
-            <Link to="/profile">My Profile</Link>
-
-            {/* Summary Cards */}
-            <div className="summary-container">
-
-                <div className="summary-card income">
-                    <h3>Total Income</h3>
-                    <h2>₹{totalIncome.toFixed(2)}</h2>
+            {/* Header */}
+            <header className="dash-top">
+                <div>
+                    <h1>Expense Tracker</h1>
+                    <p>Manage your money, track your progress.</p>
                 </div>
 
-                <div className="summary-card expense">
-                    <h3>Total Expenses</h3>
-                    <h2>₹{totalExpenses.toFixed(2)}</h2>
-                </div>
+                <nav>
+                    <Link to="/profile">My Profile</Link>
 
-                <div className="summary-card balance">
-                    <h3>Balance</h3>
-                    <h2>₹{balance.toFixed(2)}</h2>
-                </div>
-
-            </div>
-
-            <button onClick={handleLogout}>
-                Logout
-            </button>
-
-            {/* Add / Edit Transaction Form */}
-            <h2>
-                {editingId ? "Edit Transaction" : "Add New Transaction"}
-            </h2>
-
-            <form
-                onSubmit={handleSubmit}
-                className="transaction-form"
-            >
-
-                <input
-                    type="text"
-                    name="title"
-                    placeholder="Transaction Title"
-                    value={formData.title}
-                    onChange={handleChange}
-                    required
-                />
-
-                <input
-                    type="number"
-                    name="amount"
-                    placeholder="Amount"
-                    value={formData.amount}
-                    onChange={handleChange}
-                    min="0.01"
-                    step="0.01"
-                    required
-                />
-
-                <select
-                    name="type"
-                    value={formData.type}
-                    onChange={handleChange}
-                >
-                    <option value="expense">Expense</option>
-                    <option value="income">Income</option>
-                </select>
-
-                <input
-                    type="text"
-                    name="category"
-                    placeholder="Category"
-                    value={formData.category}
-                    onChange={handleChange}
-                    required
-                />
-
-                <input
-                    type="date"
-                    name="transaction_date"
-                    value={formData.transaction_date}
-                    onChange={handleChange}
-                    required
-                />
-
-                <textarea
-                    name="description"
-                    placeholder="Description"
-                    value={formData.description}
-                    onChange={handleChange}
-                />
-
-                <button type="submit" disabled={submitting}>
-                    {submitting
-                        ? "Saving..."
-                        : editingId
-                            ? "Update Transaction"
-                            : "Add Transaction"}
-                </button>
-
-                {editingId && (
-                    <button type="button" onClick={handleCancel}>
-                        Cancel
+                    <button
+                        className="btn"
+                        onClick={handleLogout}
+                    >
+                        Logout
                     </button>
-                )}
+                </nav>
+            </header>
 
-                {message && <p>{message}</p>}
+            {/* Passbook Summary */}
+            <section className="passbook">
 
-            </form>
+                <div>
+                    <p>YOUR CURRENT BALANCE</p>
 
-            {/* Search and Filters */}
-            <h2>Search & Filter Transactions</h2>
+                    <strong>
+                        ₹{balance.toFixed(2)}
+                    </strong>
+                </div>
 
-            <div className="filter-container">
+                <dl>
+                    <div>
+                        <dt>Income</dt>
+                        <dd className="in">
+                            +₹{totalIncome.toFixed(2)}
+                        </dd>
+                    </div>
 
-                <input
-                    type="text"
-                    placeholder="Search by title..."
-                    value={search}
-                    onChange={(e) => {
-                        setSearch(e.target.value);
-                        setPage(1);
-                    }}
-                />
+                    <div>
+                        <dt>Expenses</dt>
+                        <dd className="out">
+                            -₹{totalExpenses.toFixed(2)}
+                        </dd>
+                    </div>
+                </dl>
 
-                <input
-                    type="text"
-                    placeholder="Filter by category..."
-                    value={category}
-                    onChange={(e) => {
-                        setCategory(e.target.value);
-                        setPage(1);
-                    }}
-                />
-
-                <select
-                    value={type}
-                    onChange={(e) => {
-                        setType(e.target.value);
-                        setPage(1);
-                    }}
+                <div
+                    className="meter"
+                    role="progressbar"
+                    aria-label="Expense share of total income and expenses"
+                    aria-valuenow={Math.round(expensePercentage)}
+                    aria-valuemin="0"
+                    aria-valuemax="100"
                 >
-                    <option value="">All Types</option>
-                    <option value="income">Income</option>
-                    <option value="expense">Expense</option>
-                </select>
+                    <span
+                        style={{
+                            width: `${expensePercentage}%`
+                        }}
+                    />
+                </div>
 
-                <select
-                    value={sort}
-                    onChange={(e) => setSort(e.target.value)}
-                >
-                    <option value="transaction_date">Date</option>
-                    <option value="amount">Amount</option>
-                    <option value="title">Title</option>
-                </select>
+            </section>
 
-                <select
-                    value={order}
-                    onChange={(e) => setOrder(e.target.value)}
-                >
-                    <option value="DESC">Descending</option>
-                    <option value="ASC">Ascending</option>
-                </select>
+            {/* Main Dashboard */}
+            <main className="dash-grid">
 
-            </div>
+                {/* Add / Edit Transaction */}
+                <section className="panel">
 
-            {/* Transactions Table */}
-            <h2>My Transactions</h2>
+                    <h2>
+                        {editingId
+                            ? "Edit Transaction"
+                            : "New Transaction"}
+                    </h2>
 
-            {transactions.length === 0 ? (
-                <p>No transactions found.</p>
-            ) : (
-                <table border="1" cellPadding="10">
+                    <form
+                        className="entry"
+                        onSubmit={handleSubmit}
+                    >
 
-                    <thead>
-                        <tr>
-                            <th>Title</th>
-                            <th>Amount</th>
-                            <th>Type</th>
-                            <th>Category</th>
-                            <th>Date</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
+                        <label>
+                            Transaction Title
 
-                    <tbody>
-                        {transactions.map((transaction) => (
-                            <tr key={transaction.transaction_id}>
-                                <td>{transaction.title}</td>
-                                <td>₹{transaction.amount}</td>
-                                <td>{transaction.type}</td>
-                                <td>{transaction.category}</td>
+                            <input
+                                type="text"
+                                name="title"
+                                placeholder="e.g. Monthly salary"
+                                value={formData.title}
+                                onChange={handleChange}
+                                required
+                            />
+                        </label>
 
-                                <td>
-                                    {new Date(
-                                        transaction.transaction_date
-                                    ).toLocaleDateString("en-IN")}
-                                </td>
+                        <label>
+                            Amount (₹)
 
-                                <td>
-                                    <button
-                                        onClick={() => handleEdit(transaction)}
+                            <input
+                                type="number"
+                                name="amount"
+                                placeholder="Enter amount"
+                                value={formData.amount}
+                                onChange={handleChange}
+                                min="0.01"
+                                step="0.01"
+                                required
+                            />
+                        </label>
+
+                        <label>
+                            Transaction Type
+                        </label>
+
+                        <div className="segmented">
+
+                            <label className="expense">
+                                <input
+                                    type="radio"
+                                    name="type"
+                                    value="expense"
+                                    checked={formData.type === "expense"}
+                                    onChange={handleChange}
+                                />
+                                <span>Expense</span>
+                            </label>
+
+                            <label className="income">
+                                <input
+                                    type="radio"
+                                    name="type"
+                                    value="income"
+                                    checked={formData.type === "income"}
+                                    onChange={handleChange}
+                                />
+                                <span>Income</span>
+                            </label>
+
+                        </div>
+
+                        <label>
+                            Category
+
+                            <input
+                                type="text"
+                                name="category"
+                                placeholder="e.g. Food, Travel, Salary"
+                                value={formData.category}
+                                onChange={handleChange}
+                                required
+                            />
+                        </label>
+
+                        <label>
+                            Transaction Date
+
+                            <input
+                                type="date"
+                                name="transaction_date"
+                                value={formData.transaction_date}
+                                onChange={handleChange}
+                                required
+                            />
+                        </label>
+
+                        <label>
+                            Description (Optional)
+
+                            <textarea
+                                name="description"
+                                placeholder="Add a note..."
+                                value={formData.description}
+                                onChange={handleChange}
+                                rows="3"
+                            />
+                        </label>
+
+                        <button
+                            type="submit"
+                            className="btn primary"
+                            disabled={submitting}
+                        >
+                            {submitting
+                                ? "Saving..."
+                                : editingId
+                                    ? "Update Transaction"
+                                    : "Add Transaction"}
+                        </button>
+
+                        {editingId && (
+                            <button
+                                type="button"
+                                className="btn"
+                                onClick={handleCancel}
+                            >
+                                Cancel Editing
+                            </button>
+                        )}
+
+                        {message && (
+                            <p className="notice" role="status">
+                                {message}
+                            </p>
+                        )}
+
+                    </form>
+
+                </section>
+
+                {/* Transactions Section */}
+                <section className="panel">
+
+                    <div className="dash-top">
+                        <h2>Transaction Ledger</h2>
+
+                        <span>
+                            {transactions.length} records
+                        </span>
+                    </div>
+
+                    {/* Search and Filters */}
+                    <div className="filters">
+
+                        <input
+                            type="text"
+                            placeholder="Search transactions..."
+                            value={search}
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
+                        />
+
+                        <input
+                            type="text"
+                            placeholder="Filter by category..."
+                            value={category}
+                            onChange={(e) => {
+                                setCategory(e.target.value);
+                                setPage(1);
+                            }}
+                        />
+
+                        <select
+                            value={type}
+                            onChange={(e) => {
+                                setType(e.target.value);
+                                setPage(1);
+                            }}
+                        >
+                            <option value="">All Types</option>
+                            <option value="income">Income</option>
+                            <option value="expense">Expense</option>
+                        </select>
+
+                        <select
+                            value={sort}
+                            onChange={(e) => setSort(e.target.value)}
+                        >
+                            <option value="transaction_date">Date</option>
+                            <option value="amount">Amount</option>
+                            <option value="title">Title</option>
+                        </select>
+
+                        <select
+                            value={order}
+                            onChange={(e) => setOrder(e.target.value)}
+                        >
+                            <option value="DESC">Newest First</option>
+                            <option value="ASC">Oldest First</option>
+                        </select>
+
+                    </div>
+
+                    {/* Transaction List */}
+                    <h2>My Transactions</h2>
+
+                    {transactions.length === 0 ? (
+
+                        <div className="empty">
+                            <h3>No transactions found</h3>
+                            <p>
+                                Add a transaction or change your filters.
+                            </p>
+                        </div>
+
+                    ) : (
+
+                        <ul className="ledger">
+
+                            {transactions.map((transaction) => (
+
+                                <li key={transaction.transaction_id}>
+
+                                    <time>
+                                        {new Date(
+                                            transaction.transaction_date
+                                        ).toLocaleDateString("en-IN")}
+                                    </time>
+
+                                    <div className="what">
+                                        <strong>
+                                            {transaction.title}
+                                        </strong>
+
+                                        <small>
+                                            {transaction.category}
+                                            {transaction.description
+                                                ? ` • ${transaction.description}`
+                                                : ""}
+                                        </small>
+                                    </div>
+
+                                    <div
+                                        className={`amount ${
+                                            transaction.type === "income"
+                                                ? "in"
+                                                : "out"
+                                        }`}
                                     >
-                                        Edit
-                                    </button>
+                                        {transaction.type === "income"
+                                            ? "+"
+                                            : "-"}
+                                        ₹{Number(
+                                            transaction.amount
+                                        ).toFixed(2)}
+                                    </div>
 
-                                    <button
-                                        onClick={() =>
-                                            handleDelete(
-                                                transaction.transaction_id
-                                            )
-                                        }
-                                    >
-                                        Delete
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
+                                    <div className="actions">
 
-                </table>
-            )}
+                                        <button
+                                            className="btn small"
+                                            onClick={() =>
+                                                handleEdit(transaction)
+                                            }
+                                            aria-label={`Edit ${transaction.title}`}
+                                        >
+                                            Edit
+                                        </button>
 
-            {/* Pagination */}
-            <div style={{ marginTop: "20px" }}>
+                                        <button
+                                            className="btn small danger"
+                                            onClick={() =>
+                                                handleDelete(
+                                                    transaction.transaction_id
+                                                )
+                                            }
+                                            aria-label={`Delete ${transaction.title}`}
+                                        >
+                                            Delete
+                                        </button>
 
-                <button
-                    disabled={page === 1}
-                    onClick={() => setPage(page - 1)}
-                >
-                    Previous
-                </button>
+                                    </div>
 
-                <span style={{ margin: "0 15px" }}>
-                    Page {page}
-                </span>
+                                </li>
 
-                <button
-                    disabled={!hasMore}
-                    onClick={() => setPage(page + 1)}
-                >
-                    Next
-                </button>
+                            ))}
 
-            </div>
+                        </ul>
+
+                    )}
+
+                    {/* Pagination */}
+                    <div className="pager">
+
+                        <button
+                            className="btn"
+                            disabled={page === 1}
+                            onClick={() => setPage(page - 1)}
+                        >
+                            ← Previous
+                        </button>
+
+                        <span>
+                            Page {page}
+                        </span>
+
+                        <button
+                            className="btn"
+                            disabled={!hasMore}
+                            onClick={() => setPage(page + 1)}
+                        >
+                            Next →
+                        </button>
+
+                    </div>
+
+                </section>
+
+            </main>
 
         </div>
     );
